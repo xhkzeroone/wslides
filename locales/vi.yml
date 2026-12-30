@@ -1,0 +1,120 @@
+app:
+  name: WSlides
+  comment: Trình chiếu hình nền từ WallpapersWide.com
+act:
+  next: Hình nền tiếp theo
+  folder: Mở thư mục ảnh
+  page: Xem trên WallpapersWide
+  about: Giới thiệu
+  start: Khởi động
+  retry: Thử lại
+  open_image: Bấm đúp để mở ảnh
+mode:
+  top: Được đánh giá cao
+  latest: Mới nhất
+  random: Ngẫu nhiên
+  category: Chuyên mục
+  favorites: Yêu thích của một người dùng
+fit:
+  fill: Lấp đầy
+  fit: Vừa khung
+  stretch: Kéo giãn
+  center: Căn giữa
+  tile: Xếp lát
+interval:
+  minutes: "%{n} phút"
+  hours: "%{n} giờ"
+  days: "%{n} ngày"
+set:
+  source: Nguồn ảnh
+  mode: Lấy ảnh từ
+  category: Chuyên mục
+  user: Tên người dùng WallpapersWide
+  user_hint: Nhấn Enter để áp dụng
+  resolution: Độ phân giải
+  res_auto: "Tự động (%{res})"
+  display: Hình nền
+  fit: Cách hiển thị
+  auto: Tự động đổi hình nền
+  interval: Đổi ảnh sau mỗi
+  system: Hệ thống
+  autostart: Chạy khi đăng nhập
+  language: Ngôn ngữ
+  lang_system: Theo hệ thống
+  tray_hint: Đóng cửa sổ này thì WSlides vẫn chạy ở khay hệ thống. Thoát bằng menu của biểu tượng ở khay.
+status:
+  next_at: "Đổi ảnh lúc %{time}"
+  manual: Chỉ đổi khi bạn yêu cầu
+  switching: Đang tải hình nền mới…
+  prefetching: Đang tải trước hình nền tiếp theo…
+  ready: "Hình nền tiếp theo đã sẵn sàng: %{name}"
+  idle: Sẵn sàng
+  no_service: Dịch vụ nền không chạy
+info:
+  no_service: Dịch vụ nền không chạy.
+  no_service_text: Hình nền sẽ không tự đổi và không có biểu tượng ở khay.
+  problem: Không lấy được hình nền mới.
+  from_pool: Đang dùng một hình nền đã tải trước đây.
+  desktop: Không đặt được hình nền.
+empty:
+  title: Chưa có hình nền
+  text: WSlides tải hình nền từ WallpapersWide.com và tự đổi cho bạn.
+  action: Đặt hình nền đầu tiên
+pic:
+  set_at: "Đặt lúc %{time}"
+  from_pool: lấy từ ảnh đã tải
+  next: Tiếp theo
+  next_none: Chưa tải
+err:
+  limited: Đã hết lượt tải trong ngày của WallpapersWide
+  offline: Không kết nối được WallpapersWide.com
+  status: "WallpapersWide.com trả lỗi %{code}"
+  not_jpeg: Tệp tải về không phải ảnh JPEG
+  no_new: Đã xem hết ảnh của nguồn này
+  bad_source: Hãy chọn chuyên mục hoặc nhập tên người dùng
+  desktop: "Màn hình nền không nhận ảnh: %{msg}"
+  disk: "Không lưu được ảnh: %{msg}"
+tray:
+  none: Chưa có hình nền
+  next: Hình nền tiếp theo
+  open: Mở WSlides
+  auto: Tự động đổi
+  folder: Mở thư mục ảnh
+  page: Xem trên WallpapersWide
+  quit: Thoát
+cli:
+  already: WSlides đang chạy ở nền.
+  not_running: Dịch vụ nền của WSlides không chạy.
+about:
+  title: Giới thiệu WSlides
+  version: "Phiên bản %{v}"
+  desc: Trình chiếu hình nền từ WallpapersWide.com, theo phong cách Windows 11.
+  license: GPL-3.0 trở lên
+cat:
+  aero: Aero
+  animals: Động vật
+  architecture: Kiến trúc
+  army: Quân đội
+  artistic: Nghệ thuật
+  black_and_white: Đen trắng
+  cartoons: Hoạt hình
+  celebrities: Người nổi tiếng
+  city: Thành phố
+  computers: Máy tính
+  cute: Dễ thương
+  elements: Nguyên tố
+  food_and_drink: Đồ ăn và thức uống
+  funny: Hài hước
+  games: Trò chơi
+  girls: Thiếu nữ
+  holidays: Ngày lễ
+  love: Tình yêu
+  motors: Xe cộ
+  movies: Phim ảnh
+  music: Âm nhạc
+  nature: Thiên nhiên
+  seasons: Mùa
+  space: Vũ trụ
+  sports: Thể thao
+  travel: Du lịch
+  vintage: Cổ điển

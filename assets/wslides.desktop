@@ -1,0 +1,25 @@
+[Desktop Entry]
+Type=Application
+Name=WSlides
+GenericName=Wallpaper Slideshow
+GenericName[vi]=Trình chiếu hình nền
+Comment=Change the desktop wallpaper with pictures from WallpapersWide.com
+Comment[vi]=Tự đổi hình nền bằng ảnh từ WallpapersWide.com
+Exec=wslides
+Icon=wslides
+Terminal=false
+StartupNotify=true
+StartupWMClass=wslides
+Categories=Utility;DesktopSettings;
+Keywords=wallpaper;background;slideshow;desktop;hình nền;
+Actions=next;quit;
+
+[Desktop Action next]
+Name=Next wallpaper
+Name[vi]=Hình nền tiếp theo
+Exec=wslides --next
+
+[Desktop Action quit]
+Name=Quit the background service
+Name[vi]=Thoát dịch vụ nền
+Exec=wslides --quit

@@ -1,0 +1,120 @@
+app:
+  name: WSlides
+  comment: Wallpaper slideshow from WallpapersWide.com
+act:
+  next: Next wallpaper
+  folder: Open picture folder
+  page: View on WallpapersWide
+  about: About
+  start: Start
+  retry: Try again
+  open_image: Double-click to open the picture
+mode:
+  top: Top rated
+  latest: Latest
+  random: Random
+  category: Category
+  favorites: Favorites of a user
+fit:
+  fill: Fill
+  fit: Fit
+  stretch: Stretch
+  center: Center
+  tile: Tile
+interval:
+  minutes: "%{n} minutes"
+  hours: "%{n} hours"
+  days: "%{n} days"
+set:
+  source: Pictures
+  mode: Source
+  category: Category
+  user: WallpapersWide user name
+  user_hint: Press Enter to apply
+  resolution: Resolution
+  res_auto: "Automatic (%{res})"
+  display: Wallpaper
+  fit: Choose a fit
+  auto: Change the wallpaper automatically
+  interval: Change picture every
+  system: System
+  autostart: Start when I sign in
+  language: Language
+  lang_system: Same as the system
+  tray_hint: Closing this window keeps WSlides running in the tray. Quit it from the tray icon menu.
+status:
+  next_at: "Next change at %{time}"
+  manual: Changes only on request
+  switching: Downloading a new wallpaper…
+  prefetching: Downloading the next wallpaper…
+  ready: "Next wallpaper ready: %{name}"
+  idle: Ready
+  no_service: The background service is not running
+info:
+  no_service: The background service is not running.
+  no_service_text: Wallpapers do not change and the tray icon is missing.
+  problem: Could not get a new wallpaper.
+  from_pool: Showing a wallpaper downloaded earlier.
+  desktop: Could not set the wallpaper.
+empty:
+  title: No wallpaper yet
+  text: WSlides downloads wallpapers from WallpapersWide.com and changes them for you.
+  action: Set the first wallpaper
+pic:
+  set_at: "Set at %{time}"
+  from_pool: from the downloaded pictures
+  next: Next
+  next_none: Not downloaded yet
+err:
+  limited: WallpapersWide's daily download limit is reached
+  offline: No connection to WallpapersWide.com
+  status: "WallpapersWide.com answered with error %{code}"
+  not_jpeg: The download is not a JPEG picture
+  no_new: Every picture of this source was shown already
+  bad_source: Choose a category or enter a user name
+  desktop: "The desktop did not take the picture: %{msg}"
+  disk: "Could not save the picture: %{msg}"
+tray:
+  none: No wallpaper yet
+  next: Next wallpaper
+  open: Open WSlides
+  auto: Change automatically
+  folder: Open picture folder
+  page: View on WallpapersWide
+  quit: Quit
+cli:
+  already: WSlides is already running in the background.
+  not_running: The WSlides background service is not running.
+about:
+  title: About WSlides
+  version: "Version %{v}"
+  desc: Wallpaper slideshow from WallpapersWide.com, in the Windows 11 style.
+  license: GPL-3.0-or-later
+cat:
+  aero: Aero
+  animals: Animals
+  architecture: Architecture
+  army: Army
+  artistic: Artistic
+  black_and_white: Black and White
+  cartoons: Cartoons
+  celebrities: Celebrities
+  city: City
+  computers: Computers
+  cute: Cute
+  elements: Elements
+  food_and_drink: Food and Drink
+  funny: Funny
+  games: Games
+  girls: Girls
+  holidays: Holidays
+  love: Love
+  motors: Motors
+  movies: Movies
+  music: Music
+  nature: Nature
+  seasons: Seasons
+  space: Space
+  sports: Sports
+  travel: Travel
+  vintage: Vintage
