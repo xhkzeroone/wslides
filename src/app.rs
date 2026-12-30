@@ -861,7 +861,10 @@ impl eframe::App for App {
         self.pending.extend(out);
         self.commit();
         if let Some(m) = &mut self.menu {
-            m.set(menu::global(&menu::build(&self.settings, self.state.current.is_some())));
+            m.set(menu::global(&menu::build(
+                &self.settings,
+                self.state.current.is_some(),
+            )));
         }
         w11ui::chrome::window_frame(ui);
     }

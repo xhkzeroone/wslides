@@ -53,7 +53,8 @@ wslides --print-url  print the feed address of the current settings
 | F5 | Next wallpaper |
 | Alt+P | Show or hide the pane "Source" |
 | F1 | About |
-| Ctrl+W / Ctrl+Q | Close the window (the service keeps running) |
+| Ctrl+W | Close the window (the service keeps running) |
+| Ctrl+Q | Quit WSlides (the service too) |
 
 ## Files
 
