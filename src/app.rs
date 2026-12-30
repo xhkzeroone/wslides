@@ -105,6 +105,97 @@ fn uri(p: &Pic) -> String {
     format!("file://{}", p.path.display())
 }
 
+/// The title bar of the w11ui apps with one tab, the app's own, drawn as `w11ui::tabs::tab_strip`
+/// draws the active tab (34 high, 6 from the top, corners 8, feet that join the window's body,
+/// icon 16 centred 18 from the left, 8, the name), without × and + (there is one page only).
+fn title_bar(ui: &mut Ui) {
+    w11ui::chrome::title_bar(ui, "title", |ui| {
+        let w = (ui.available_width() - w11ui::chrome::controls_width() - 48.0)
+            .clamp(tk::TAB_W_MIN, tk::TAB_W_MAX);
+        let (full, resp) = ui.allocate_exact_size(vec2(w, tk::TITLEBAR_H), Sense::click_and_drag());
+        // the tab moves the window like the rest of the bar
+        if resp.double_clicked() {
+            w11ui::chrome::toggle_maximize(ui.ctx());
+        } else if resp.drag_started_by(egui::PointerButton::Primary) {
+            ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
+        } else if resp.secondary_clicked() {
+            w11ui::chrome::show_window_menu();
+        }
+        let rect = Rect::from_min_max(egui::pos2(full.min.x, full.max.y - tk::TAB_H), full.max);
+        let fill = ui.visuals().panel_fill;
+        let r = tk::RADIUS_LG as u8;
+        let p = ui.painter();
+        p.rect_filled(
+            rect,
+            CornerRadius {
+                nw: r,
+                ne: r,
+                sw: 0,
+                se: 0,
+            },
+            fill,
+        );
+        paint_feet(p, rect, fill);
+        let ir = Rect::from_center_size(
+            egui::pos2(rect.min.x + 18.0, rect.center().y),
+            vec2(tk::ICON_MD, tk::ICON_MD),
+        );
+        let c = tk::colors(ui.visuals());
+        icons::paint_color(
+            p,
+            ir,
+            Icon::Pictures,
+            c.text_primary,
+            ui.visuals().dark_mode,
+        );
+        let focused = ui.ctx().input(|i| i.viewport().focused.unwrap_or(true));
+        let col = if focused {
+            c.text_strong
+        } else {
+            c.text_secondary
+        };
+        let text = Rect::from_min_max(
+            egui::pos2(ir.max.x + tk::SPACE_8, rect.min.y),
+            egui::pos2(rect.max.x - tk::SPACE_12, rect.max.y),
+        );
+        let g = p.layout_no_wrap(
+            tr!("app.name"),
+            egui::TextStyle::Body.resolve(ui.style()),
+            col,
+        );
+        let y = rect.center().y - g.size().y / 2.0;
+        p.with_clip_rect(text)
+            .galley(egui::pos2(text.min.x, y), g, col);
+    });
+}
+
+/// The rounded feet of the active tab (as `w11ui::tabs`): a quarter circle of radius 8 on each
+/// side, joining the tab to the body below.
+fn paint_feet(p: &egui::Painter, rect: Rect, fill: Color32) {
+    const R: f32 = tk::RADIUS_LG;
+    const N: usize = 10;
+    let y = rect.max.y;
+    for (x, dir) in [(rect.min.x, -1.0f32), (rect.max.x, 1.0f32)] {
+        let c = egui::pos2(x + dir * R, y - R);
+        let arc: Vec<egui::Pos2> = (0..=N)
+            .map(|k| {
+                let a = std::f32::consts::FRAC_PI_2 * k as f32 / N as f32;
+                egui::pos2(c.x - dir * R * a.cos(), c.y + R * a.sin())
+            })
+            .collect();
+        let mut mesh = egui::Mesh::default();
+        mesh.colored_vertex(egui::pos2(x, y), fill);
+        for q in &arc {
+            mesh.colored_vertex(*q, fill);
+        }
+        for k in 1..=N as u32 {
+            mesh.add_triangle(0, k, k + 1);
+        }
+        p.add(egui::Shape::mesh(mesh));
+        p.add(egui::Shape::line(arc, Stroke::new(1.0, fill)));
+    }
+}
+
 /// Switch (design language, **Switch**): 40 × 20, knob 12, label 8 to the right; applies at once.
 fn switch(ui: &mut Ui, on: &mut bool, label: &str) -> egui::Response {
     let c = tk::colors(ui.visuals());
@@ -815,7 +906,7 @@ impl eframe::App for App {
         }
         ctx.request_repaint_after(Duration::from_millis(500));
 
-        w11ui::chrome::simple_title_bar(ui, "title", &tr!("app.name"));
+        title_bar(ui);
         self.tool_bar(ui);
         self.status_bar(ui);
         self.pane(ui);
