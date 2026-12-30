@@ -61,6 +61,8 @@ pub struct Settings {
     pub autostart: bool,
     /// Language code; empty = from the environment.
     pub language: String,
+    /// The pane "Source" on the right of the window is open.
+    pub source_pane: bool,
     /// Random id sent as the `DSID` header (made on the first run).
     pub dsid: String,
 }
@@ -89,6 +91,7 @@ impl Default for Settings {
             interval_minutes: 30,
             autostart: false,
             language: String::new(),
+            source_pane: true,
             dsid: String::new(),
         }
     }

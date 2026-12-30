@@ -1,7 +1,17 @@
 app:
   name: WSlides
   comment: Wallpaper slideshow from WallpapersWide.com
+menu:
+  file: File
+  source: Source
+  wallpaper: Wallpaper
+  view: View
+  help: Help
+  favorites: Favorites of a user…
+  favorites_of: "Favorites of %{user}…"
 act:
+  close_window: Close window
+  quit: Quit WSlides
   next: Next wallpaper
   folder: Open picture folder
   page: View on WallpapersWide
@@ -26,14 +36,11 @@ interval:
   hours: "%{n} hours"
   days: "%{n} days"
 set:
-  source: Pictures
-  mode: Source
+  mode: Pictures from
   category: Category
   user: WallpapersWide user name
-  user_hint: Press Enter to apply
   resolution: Resolution
   res_auto: "Automatic (%{res})"
-  display: Wallpaper
   fit: Choose a fit
   auto: Change the wallpaper automatically
   interval: Change picture every
@@ -41,7 +48,6 @@ set:
   autostart: Start when I sign in
   language: Language
   lang_system: Same as the system
-  tray_hint: Closing this window keeps WSlides running in the tray. Quit it from the tray icon menu.
 status:
   next_at: "Next change at %{time}"
   manual: Changes only on request
@@ -118,3 +124,13 @@ cat:
   sports: Sports
   travel: Travel
   vintage: Vintage
+user:
+  title: Favorites
+  question: Whose favorites should WSlides show?
+  hint: User name on WallpapersWide.com
+dlg:
+  ok: OK
+  cancel: Cancel
+pane:
+  title: Source
+  close: Close the pane

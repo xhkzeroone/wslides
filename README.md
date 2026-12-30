@@ -15,8 +15,11 @@ cargo run --release              # open the window (starts the background servic
 In an existing clone, `git submodule update --init` fetches `w11ui/`.
 
 ## Features
-- One window: the wallpaper on the desktop and the next one on the left, the settings in the
-  pane on the right. Every change applies at once, there is no Save button.
+- The frame of the w11ui apps without tabs: title bar, toolbar with the menu bar (File, Wallpaper,
+  View, Help; in Plasma's Global Menu when it is shown), status bar. The body shows the wallpaper on
+  the desktop and the next one; the pane "Source" on the right (Alt+P) has what the pictures are and
+  when they change. What need not be on screen (fit, start at sign-in, language) is in the menus.
+  Every change applies at once, there is no Save button.
 - Sources: top rated, latest, random, one of the 27 categories, or the favorites of a
   WallpapersWide user. Resolution of the largest screen, or a fixed one.
 - Fill, fit, stretch, center or tile. Change every 5 minutes … 1 day, or only on request.
@@ -48,6 +51,7 @@ wslides --print-url  print the feed address of the current settings
 | Keys | |
 |---|---|
 | F5 | Next wallpaper |
+| Alt+P | Show or hide the pane "Source" |
 | F1 | About |
 | Ctrl+W / Ctrl+Q | Close the window (the service keeps running) |
 

@@ -1,18 +1,18 @@
-//! The window: the wallpaper on the desktop and the next one on the left, the settings in the
-//! pane on the right. Every change applies at once (no Save button): the settings are written
-//! and the background service is told to read them again.
+//! The window: the frame of the w11ui apps without tabs (title bar, toolbar with the menu bar,
+//! status bar), the wallpaper on the desktop and the next one in the body. The settings are in the
+//! menus (in the window, or in Plasma's global menu); a change applies at once: the settings are
+//! written and the background service is told to read them again.
 
 use std::time::{Duration, Instant, SystemTime};
 
-use egui::{
-    Align, Color32, CornerRadius, FontId, Key, Layout, Rect, RichText, Sense, Stroke, Ui, vec2,
-};
+use egui::{Align, CornerRadius, FontId, Key, Layout, Rect, RichText, Sense, Stroke, Ui, vec2};
 use w11ui::icons::{self, Icon};
 use w11ui::tokens as tk;
 
 use crate::daemon::{self, Cmd};
-use crate::feed::{self, CATEGORIES, Mode};
-use crate::settings::{self, INTERVALS, Placement, RESOLUTIONS, Settings};
+use crate::feed::{self, Mode};
+use crate::menu::{self, Action, Entry};
+use crate::settings::{self, Settings};
 use crate::store::{Busy, Pic, State};
 
 pub struct App {
@@ -26,9 +26,12 @@ pub struct App {
     /// The service answered at the last check.
     service: bool,
     last_ping: Instant,
-    /// The user name being typed (written when the field loses focus or on Enter).
+    /// The user name being typed (written on Enter or when the field loses focus).
     user_edit: String,
     about: bool,
+    menu: Option<w11ui::GlobalMenu<Action>>,
+    /// Actions from the global menu and the shortcuts, run at the start of the next frame.
+    pending: Vec<Action>,
     instance: Option<w11ui::instance::Instance>,
     screen: String,
 }
@@ -69,33 +72,6 @@ fn clock(secs: u64) -> String {
     }
 }
 
-fn mode_name(m: Mode) -> String {
-    let key = format!("mode.{}", m.key());
-    tr!(&key)
-}
-
-/// The category in the language of the window ("Black and White" → "Đen trắng").
-fn cat_name(c: &str) -> String {
-    let key = format!("cat.{}", feed::category_slug(c).unwrap_or_default());
-    let t = tr!(&key);
-    if t == key { c.to_string() } else { t }
-}
-
-fn fit_name(f: Placement) -> String {
-    let key = format!("fit.{}", f.key());
-    tr!(&key)
-}
-
-fn interval_name(min: u32) -> String {
-    if min >= 1440 && min.is_multiple_of(1440) {
-        tr!("interval.days", n = min / 1440)
-    } else if min >= 60 && min.is_multiple_of(60) {
-        tr!("interval.hours", n = min / 60)
-    } else {
-        tr!("interval.minutes", n = min)
-    }
-}
-
 /// Width / height of the picture (16:9 when the name does not say).
 fn aspect(p: &Pic) -> f32 {
     feed::parse_resolution(&p.resolution).map_or(16.0 / 9.0, |(w, h)| w as f32 / h as f32)
@@ -105,106 +81,18 @@ fn uri(p: &Pic) -> String {
     format!("file://{}", p.path.display())
 }
 
-/// The title bar of the w11ui apps with one tab, the app's own, drawn as `w11ui::tabs::tab_strip`
-/// draws the active tab (34 high, 6 from the top, corners 8, feet that join the window's body,
-/// icon 16 centred 18 from the left, 8, the name), without × and + (there is one page only).
-fn title_bar(ui: &mut Ui) {
-    w11ui::chrome::title_bar(ui, "title", |ui| {
-        let w = (ui.available_width() - w11ui::chrome::controls_width() - 48.0)
-            .clamp(tk::TAB_W_MIN, tk::TAB_W_MAX);
-        let (full, resp) = ui.allocate_exact_size(vec2(w, tk::TITLEBAR_H), Sense::click_and_drag());
-        // the tab moves the window like the rest of the bar
-        if resp.double_clicked() {
-            w11ui::chrome::toggle_maximize(ui.ctx());
-        } else if resp.drag_started_by(egui::PointerButton::Primary) {
-            ui.ctx().send_viewport_cmd(egui::ViewportCommand::StartDrag);
-        } else if resp.secondary_clicked() {
-            w11ui::chrome::show_window_menu();
-        }
-        let rect = Rect::from_min_max(egui::pos2(full.min.x, full.max.y - tk::TAB_H), full.max);
-        let fill = ui.visuals().panel_fill;
-        let r = tk::RADIUS_LG as u8;
-        let p = ui.painter();
-        p.rect_filled(
-            rect,
-            CornerRadius {
-                nw: r,
-                ne: r,
-                sw: 0,
-                se: 0,
-            },
-            fill,
-        );
-        paint_feet(p, rect, fill);
-        let ir = Rect::from_center_size(
-            egui::pos2(rect.min.x + 18.0, rect.center().y),
-            vec2(tk::ICON_MD, tk::ICON_MD),
-        );
-        let c = tk::colors(ui.visuals());
-        icons::paint_color(
-            p,
-            ir,
-            Icon::Pictures,
-            c.text_primary,
-            ui.visuals().dark_mode,
-        );
-        let focused = ui.ctx().input(|i| i.viewport().focused.unwrap_or(true));
-        let col = if focused {
-            c.text_strong
-        } else {
-            c.text_secondary
-        };
-        let text = Rect::from_min_max(
-            egui::pos2(ir.max.x + tk::SPACE_8, rect.min.y),
-            egui::pos2(rect.max.x - tk::SPACE_12, rect.max.y),
-        );
-        let g = p.layout_no_wrap(
-            tr!("app.name"),
-            egui::TextStyle::Body.resolve(ui.style()),
-            col,
-        );
-        let y = rect.center().y - g.size().y / 2.0;
-        p.with_clip_rect(text)
-            .galley(egui::pos2(text.min.x, y), g, col);
-    });
-}
-
-/// The rounded feet of the active tab (as `w11ui::tabs`): a quarter circle of radius 8 on each
-/// side, joining the tab to the body below.
-fn paint_feet(p: &egui::Painter, rect: Rect, fill: Color32) {
-    const R: f32 = tk::RADIUS_LG;
-    const N: usize = 10;
-    let y = rect.max.y;
-    for (x, dir) in [(rect.min.x, -1.0f32), (rect.max.x, 1.0f32)] {
-        let c = egui::pos2(x + dir * R, y - R);
-        let arc: Vec<egui::Pos2> = (0..=N)
-            .map(|k| {
-                let a = std::f32::consts::FRAC_PI_2 * k as f32 / N as f32;
-                egui::pos2(c.x - dir * R * a.cos(), c.y + R * a.sin())
-            })
-            .collect();
-        let mut mesh = egui::Mesh::default();
-        mesh.colored_vertex(egui::pos2(x, y), fill);
-        for q in &arc {
-            mesh.colored_vertex(*q, fill);
-        }
-        for k in 1..=N as u32 {
-            mesh.add_triangle(0, k, k + 1);
-        }
-        p.add(egui::Shape::mesh(mesh));
-        p.add(egui::Shape::line(arc, Stroke::new(1.0, fill)));
-    }
-}
-
-/// Switch (design language, **Switch**): 40 × 20, knob 12, label 8 to the right; applies at once.
+/// Switch (design language **Switch**): 40 × 20, knob 12, the label 8 to the right; applies at once.
 fn switch(ui: &mut Ui, on: &mut bool, label: &str) -> egui::Response {
     let c = tk::colors(ui.visuals());
-    let font = FontId::proportional(tk::TEXT_BODY);
-    let g = ui
-        .painter()
-        .layout_no_wrap(label.to_string(), font, c.text_primary);
-    let size = vec2(40.0 + tk::SPACE_8 + g.size().x, tk::CONTROL_H);
-    let (rect, mut resp) = ui.allocate_exact_size(size, Sense::click());
+    let g = ui.painter().layout_no_wrap(
+        label.to_string(),
+        FontId::proportional(tk::TEXT_BODY),
+        c.text_primary,
+    );
+    let (rect, mut resp) = ui.allocate_exact_size(
+        vec2(40.0 + tk::SPACE_8 + g.size().x, tk::CONTROL_H),
+        Sense::click(),
+    );
     if resp.clicked() {
         *on = !*on;
         resp.mark_changed();
@@ -237,9 +125,9 @@ fn switch(ui: &mut Ui, on: &mut bool, label: &str) -> egui::Response {
             let fill = if resp.hovered() && enabled {
                 c.subtle_hover
             } else {
-                Color32::TRANSPARENT
+                egui::Color32::TRANSPARENT
             };
-            let stroke = if enabled {
+            let edge = if enabled {
                 c.stroke_field
             } else {
                 c.text_disabled
@@ -248,7 +136,7 @@ fn switch(ui: &mut Ui, on: &mut bool, label: &str) -> egui::Response {
                 track,
                 r,
                 fill,
-                Stroke::new(1.0, stroke),
+                Stroke::new(1.0, edge),
                 egui::StrokeKind::Inside,
             );
             p.circle_filled(
@@ -281,7 +169,7 @@ fn switch(ui: &mut Ui, on: &mut bool, label: &str) -> egui::Response {
     resp
 }
 
-/// A label above its field (4 apart), the field the full width of the pane.
+/// A label above its field (4 apart), the field the full width of the pane; rows 8 apart.
 fn field(ui: &mut Ui, label: &str, add: impl FnOnce(&mut Ui)) {
     let c = tk::colors(ui.visuals());
     ui.label(RichText::new(label).color(if ui.is_enabled() {
@@ -290,20 +178,6 @@ fn field(ui: &mut Ui, label: &str, add: impl FnOnce(&mut Ui)) {
         c.text_disabled
     }));
     add(ui);
-    // rows of a form: 8 (item_spacing.y is 4)
-    ui.add_space(tk::SPACE_4);
-}
-
-fn section(ui: &mut Ui, title: &str, first: bool) {
-    if !first {
-        // sections of a pane: 16
-        ui.add_space(tk::SPACE_16 - tk::SPACE_8);
-    }
-    ui.label(
-        RichText::new(title)
-            .font(FontId::new(tk::TEXT_BODY, w11ui::style::bold()))
-            .color(tk::colors(ui.visuals()).text_strong),
-    );
     ui.add_space(tk::SPACE_4);
 }
 
@@ -337,6 +211,10 @@ impl App {
             service,
             last_ping: Instant::now(),
             about: false,
+            menu: w11ui::GlobalMenu::start(ctx)
+                .map_err(|e| eprintln!("DBusMenu: {e}"))
+                .ok(),
+            pending: vec![],
             instance,
             screen,
         }
@@ -395,27 +273,48 @@ impl App {
     }
 
     fn shortcuts(&mut self, ctx: &egui::Context) {
-        let (f5, f1, quit) = ctx.input_mut(|i| {
-            (
-                i.consume_key(egui::Modifiers::NONE, Key::F5),
-                i.consume_key(egui::Modifiers::NONE, Key::F1),
-                i.consume_key(egui::Modifiers::COMMAND, Key::W)
-                    || i.consume_key(egui::Modifiers::COMMAND, Key::Q),
-            )
-        });
-        if f5 {
-            self.next();
-        }
-        if f1 {
-            self.about = true;
-        }
-        if quit {
-            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        use egui::Modifiers as M;
+        let keys = [
+            (M::NONE, Key::F5, Action::Next),
+            (M::NONE, Key::F1, Action::About),
+            (M::COMMAND, Key::W, Action::CloseWindow),
+            (M::COMMAND, Key::Q, Action::Quit),
+            (M::ALT, Key::P, Action::ToggleSourcePane),
+        ];
+        for (m, k, a) in keys {
+            if ctx.input_mut(|i| i.consume_key(m, k)) {
+                self.pending.push(a);
+            }
         }
     }
 
-    fn tool_bar(&mut self, ui: &mut Ui) {
-        // toolbar 36, 12 at both ends (no sidebar); the right part first (rule "Khoảng cách" §5)
+    fn run(&mut self, ctx: &egui::Context, a: Action) {
+        let s = &mut self.settings;
+        match a {
+            Action::Next => self.next(),
+            Action::OpenFolder => crate::desktop::open(&crate::store::pool_dir().to_string_lossy()),
+            Action::OpenPage => {
+                if let Some(p) = &self.state.current {
+                    crate::desktop::open(&feed::page_url(&p.slug));
+                }
+            }
+            Action::CloseWindow => ctx.send_viewport_cmd(egui::ViewportCommand::Close),
+            Action::Quit => {
+                daemon::send(Cmd::Quit);
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+            Action::SetPlacement(f) => s.fit = f,
+            Action::ToggleSourcePane => s.source_pane = !s.source_pane,
+            Action::ToggleAutostart => s.autostart = !s.autostart,
+            Action::SetLanguage(l) => s.language = l,
+            Action::About => self.about = true,
+        }
+    }
+
+    fn tool_bar(&mut self, ui: &mut Ui, menus: &[(String, Vec<Entry>)], out: &mut Vec<Action>) {
+        let global = self.menu.as_ref().is_some_and(|m| m.is_shown());
+        // toolbar 36, 12 at both ends (no sidebar); the commands on the right are laid out first,
+        // the menu bar gets what is left (rule "Khoảng cách" §5)
         egui::Panel::top("toolbar")
             .exact_size(tk::TOOLBAR_H)
             .frame(
@@ -428,47 +327,56 @@ impl App {
                 ui.horizontal_centered(|ui| {
                     ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                         ui.spacing_mut().item_spacing.x = tk::SPACE_2;
-                        if icons::button(
-                            ui,
-                            Icon::Info,
-                            &format!("{} (F1)", tr!("act.about")),
-                            false,
-                        )
-                        .clicked()
+                        // the pane's button: last on the right, on when the pane is open
+                        let tip = format!("{} (Alt+P)", tr!("pane.title"));
+                        if icons::button(ui, Icon::PreviewPane, &tip, self.settings.source_pane)
+                            .clicked()
                         {
-                            self.about = true;
+                            out.push(Action::ToggleSourcePane);
                         }
-                        ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                            ui.spacing_mut().item_spacing.x = tk::SPACE_2;
-                            let busy = self.state.busy == Busy::Switching;
-                            let next = ui
-                                .add_enabled_ui(!busy, |ui| {
-                                    icons::text_button(ui, Icon::Forward, &tr!("act.next"), false)
-                                })
-                                .inner;
-                            if next
-                                .on_hover_text(format!("{} (F5)", tr!("act.next")))
-                                .clicked()
-                            {
-                                self.next();
-                            }
-                            if icons::text_button(ui, Icon::Folder, &tr!("act.folder"), false)
-                                .clicked()
-                            {
-                                crate::desktop::open(&crate::store::pool_dir().to_string_lossy());
-                            }
-                            let page = self.state.current.as_ref().map(|p| feed::page_url(&p.slug));
-                            let r = ui
-                                .add_enabled_ui(page.is_some(), |ui| {
-                                    icons::text_button(ui, Icon::Link, &tr!("act.page"), false)
-                                })
-                                .inner;
-                            if r.clicked()
-                                && let Some(u) = page
-                            {
-                                crate::desktop::open(&u);
-                            }
-                        });
+                        // two groups: 6, the 1 × 16 line, 6
+                        ui.add_space(tk::SPACE_4);
+                        tk::vsep(ui);
+                        ui.add_space(tk::SPACE_4);
+                        let page = self.state.current.is_some();
+                        let r = ui
+                            .add_enabled_ui(page, |ui| {
+                                icons::text_button(ui, Icon::Link, &tr!("act.page"), false)
+                            })
+                            .inner;
+                        if r.clicked() {
+                            out.push(Action::OpenPage);
+                        }
+                        if icons::text_button(ui, Icon::Folder, &tr!("act.folder"), false).clicked()
+                        {
+                            out.push(Action::OpenFolder);
+                        }
+                        let busy = self.state.busy == Busy::Switching;
+                        let next = ui
+                            .add_enabled_ui(!busy, |ui| {
+                                icons::text_button(ui, Icon::Forward, &tr!("act.next"), false)
+                            })
+                            .inner;
+                        if next
+                            .on_hover_text(format!("{} (F5)", tr!("act.next")))
+                            .clicked()
+                        {
+                            out.push(Action::Next);
+                        }
+                        if !global {
+                            ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                                // the menus keep the usual 8 between them, not the buttons' 2
+                                ui.spacing_mut().item_spacing.x = tk::SPACE_8;
+                                egui::MenuBar::new().ui(ui, |ui| {
+                                    for (label, entries) in menus {
+                                        ui.menu_button(label.as_str(), |ui| {
+                                            w11ui::ctxmenu::begin(ui);
+                                            menu::entries_ui(ui, entries, out);
+                                        });
+                                    }
+                                });
+                            });
+                        }
                     });
                 });
             });
@@ -479,6 +387,8 @@ impl App {
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 let res = self.settings.resolution();
                 ui.label(res.replace('x', " × "));
+                tk::vsep(ui);
+                ui.label(menu::source_name(&self.settings));
                 tk::vsep(ui);
                 let when = match self.state.next_change {
                     Some(t) if self.settings.auto_change => tr!("status.next_at", time = clock(t)),
@@ -515,57 +425,96 @@ impl App {
         });
     }
 
-    fn pane(&mut self, ui: &mut Ui) {
-        egui::Panel::right("settings")
+    /// The pane "Source" (design language **Pane**: 300 (220–520), margin 12, header row 30 with
+    /// the title and × at the end): what the pictures are, and when they change.
+    fn pane(&mut self, ui: &mut Ui, out: &mut Vec<Action>) {
+        if !self.settings.source_pane {
+            return;
+        }
+        egui::Panel::right("source")
             .resizable(true)
-            .default_size(320.0)
+            .default_size(tk::PANE_W)
             .size_range(tk::PANE_RANGE)
             .frame(
                 egui::Frame::new()
                     .fill(ui.visuals().panel_fill)
-                    .inner_margin(tk::margin_pane()),
+                    .inner_margin(egui::Margin {
+                        top: 10,
+                        ..tk::margin_pane()
+                    }),
             )
             .show(ui, |ui| {
                 let ui = &mut w11ui::chrome::contained(ui);
+                let c = tk::colors(ui.visuals());
+                ui.allocate_ui_with_layout(
+                    vec2(ui.available_width(), tk::CONTROL_H),
+                    Layout::right_to_left(Align::Center),
+                    |ui| {
+                        if icons::button(
+                            ui,
+                            Icon::Close,
+                            &format!("{} (Alt+P)", tr!("pane.close")),
+                            false,
+                        )
+                        .clicked()
+                        {
+                            out.push(Action::ToggleSourcePane);
+                        }
+                        ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
+                            ui.label(
+                                RichText::new(tr!("pane.title"))
+                                    .font(FontId::new(tk::TEXT_BODY, w11ui::style::bold()))
+                                    .color(c.text_strong),
+                            );
+                        });
+                    },
+                );
+                ui.add_space(tk::SPACE_8 - tk::SPACE_4);
                 egui::ScrollArea::vertical()
                     .auto_shrink([false, false])
                     .show(ui, |ui| {
                         ui.set_width(ui.available_width());
-                        self.form(ui);
+                        self.source_form(ui);
                     });
             });
     }
 
-    fn form(&mut self, ui: &mut Ui) {
+    fn source_form(&mut self, ui: &mut Ui) {
+        use crate::feed::CATEGORIES;
+        use crate::settings::{INTERVALS, RESOLUTIONS};
         let s = &mut self.settings;
-        section(ui, &tr!("set.source"), true);
         field(ui, &tr!("set.mode"), |ui| {
-            combo(ui, "mode", mode_name(s.mode), |ui| {
+            combo(ui, "mode", menu::mode_name(s.mode), |ui| {
                 for m in Mode::ALL {
-                    w11ui::check::option_value(ui, &mut s.mode, m, mode_name(m));
+                    w11ui::check::option_value(ui, &mut s.mode, m, menu::mode_name(m));
                 }
             });
         });
         match s.mode {
             Mode::Category => field(ui, &tr!("set.category"), |ui| {
-                combo(ui, "category", cat_name(&s.category), |ui| {
+                combo(ui, "category", menu::cat_name(&s.category), |ui| {
                     for c in CATEGORIES {
-                        w11ui::check::option_value(ui, &mut s.category, c.to_string(), cat_name(c));
+                        w11ui::check::option_value(
+                            ui,
+                            &mut s.category,
+                            c.to_string(),
+                            menu::cat_name(c),
+                        );
                     }
                 });
             }),
             Mode::Favorites => {
                 let user = &mut self.user_edit;
-                let mut commit = false;
+                let mut done = false;
                 field(ui, &tr!("set.user"), |ui| {
                     let r = ui.add(
                         egui::TextEdit::singleline(user)
-                            .hint_text(tr!("set.user_hint"))
+                            .hint_text(tr!("user.hint"))
                             .desired_width(f32::INFINITY),
                     );
-                    commit = r.lost_focus();
+                    done = r.lost_focus();
                 });
-                if commit && s.user != *user {
+                if done && s.user != user.trim() {
                     s.user = user.trim().to_string();
                 }
             }
@@ -590,15 +539,8 @@ impl App {
                 }
             });
         });
-
-        section(ui, &tr!("set.display"), false);
-        field(ui, &tr!("set.fit"), |ui| {
-            combo(ui, "fit", fit_name(s.fit), |ui| {
-                for f in Placement::ALL {
-                    w11ui::check::option_value(ui, &mut s.fit, f, fit_name(f));
-                }
-            });
-        });
+        // sections of a pane: 16
+        ui.add_space(tk::SPACE_16 - tk::SPACE_8);
         switch(ui, &mut s.auto_change, &tr!("set.auto"));
         ui.add_space(tk::SPACE_4);
         ui.add_enabled_ui(s.auto_change, |ui| {
@@ -608,46 +550,23 @@ impl App {
                     list.push(s.interval_minutes);
                     list.sort();
                 }
-                combo(ui, "interval", interval_name(s.interval_minutes), |ui| {
-                    for m in list {
-                        w11ui::check::option_value(
-                            ui,
-                            &mut s.interval_minutes,
-                            m,
-                            interval_name(m),
-                        );
-                    }
-                });
-            });
-        });
-
-        section(ui, &tr!("set.system"), false);
-        switch(ui, &mut s.autostart, &tr!("set.autostart"));
-        ui.add_space(tk::SPACE_4);
-        field(ui, &tr!("set.language"), |ui| {
-            let cur = w11ui::i18n::LANGUAGES
-                .iter()
-                .find(|(c, _)| *c == s.language)
-                .map_or_else(|| tr!("set.lang_system"), |(_, n)| n.to_string());
-            combo(ui, "lang", cur, |ui| {
-                w11ui::check::option_value(
+                combo(
                     ui,
-                    &mut s.language,
-                    String::new(),
-                    tr!("set.lang_system"),
+                    "interval",
+                    menu::interval_name(s.interval_minutes),
+                    |ui| {
+                        for m in list {
+                            w11ui::check::option_value(
+                                ui,
+                                &mut s.interval_minutes,
+                                m,
+                                menu::interval_name(m),
+                            );
+                        }
+                    },
                 );
-                for (c, n) in w11ui::i18n::LANGUAGES {
-                    w11ui::check::option_value(ui, &mut s.language, c.to_string(), *n);
-                }
             });
         });
-        let c = tk::colors(ui.visuals());
-        ui.add_space(tk::SPACE_4);
-        ui.label(
-            RichText::new(tr!("set.tray_hint"))
-                .size(tk::TEXT_SMALL)
-                .color(c.text_secondary),
-        );
     }
 
     fn info_bar(&mut self, ui: &mut Ui) {
@@ -747,7 +666,6 @@ impl App {
         let below = 20.0 + 16.0 + tk::SPACE_16 + 54.0 + tk::SPACE_8;
         let avail = ui.available_size();
         let area = vec2(avail.x, (avail.y - below).max(80.0));
-        let (rect, _) = ui.allocate_exact_size(area, Sense::hover());
         // the picture's shape from its resolution (the texture may still be loading)
         let k = aspect(&cur);
         let shown = if area.x / area.y > k {
@@ -755,8 +673,20 @@ impl App {
         } else {
             vec2(area.x, area.x / k)
         };
-        // left edge shared with the name and the next picture below (rule "Căn cột")
-        let r = Rect::from_min_size(rect.min, shown);
+        // one column as wide as the picture, centred in the body: the name and the next picture
+        // share its left edge (rule "Căn cột")
+        let top = ui.cursor().min;
+        let col = Rect::from_min_size(
+            egui::pos2(top.x + ((avail.x - shown.x) / 2.0).round(), top.y),
+            vec2(shown.x, avail.y),
+        );
+        let mut child = ui.new_child(
+            egui::UiBuilder::new()
+                .max_rect(col)
+                .layout(Layout::top_down(Align::Min)),
+        );
+        let ui = &mut child;
+        let (r, _) = ui.allocate_exact_size(shown, Sense::hover());
         let (rr, resp) = (r, ui.interact(r, ui.scope_id().with("cur"), Sense::click()));
         egui::Image::new(uri(&cur))
             .corner_radius(CornerRadius::same(tk::RADIUS_MD as u8))
@@ -891,9 +821,13 @@ impl App {
 }
 
 impl eframe::App for App {
-    fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
         w11ui::sysconf::poll(&ctx);
+        if let Some(m) = &mut self.menu {
+            m.attach(frame);
+            self.pending.extend(m.poll());
+        }
         if let Some(inst) = &mut self.instance {
             inst.set_focused(ctx.input(|i| i.focused));
             if !inst.poll().is_empty() {
@@ -904,12 +838,18 @@ impl eframe::App for App {
         if !self.about {
             self.shortcuts(&ctx);
         }
+        for a in std::mem::take(&mut self.pending) {
+            self.run(&ctx, a);
+        }
         ctx.request_repaint_after(Duration::from_millis(500));
 
-        title_bar(ui);
-        self.tool_bar(ui);
+        let menus = menu::build(&self.settings, self.state.current.is_some());
+        let mut out = vec![];
+        // no tabs: the title of the window in the bar, the rest is the frame of every w11ui app
+        w11ui::chrome::simple_title_bar(ui, "title", &tr!("app.name"));
+        self.tool_bar(ui, &menus, &mut out);
         self.status_bar(ui);
-        self.pane(ui);
+        self.pane(ui, &mut out);
         egui::CentralPanel::default()
             .frame(
                 egui::Frame::new()
@@ -918,7 +858,11 @@ impl eframe::App for App {
             )
             .show(ui, |ui| self.preview(ui));
         self.about_dialog(&ctx);
+        self.pending.extend(out);
         self.commit();
+        if let Some(m) = &mut self.menu {
+            m.set(menu::global(&menu::build(&self.settings, self.state.current.is_some())));
+        }
         w11ui::chrome::window_frame(ui);
     }
 }

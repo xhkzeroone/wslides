@@ -9,6 +9,7 @@ mod app;
 mod daemon;
 mod desktop;
 mod feed;
+mod menu;
 mod net;
 mod settings;
 mod store;

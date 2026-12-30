@@ -1,7 +1,17 @@
 app:
   name: WSlides
   comment: Trình chiếu hình nền từ WallpapersWide.com
+menu:
+  file: Tệp
+  source: Nguồn ảnh
+  wallpaper: Hình nền
+  view: Xem
+  help: Trợ giúp
+  favorites: Yêu thích của người dùng…
+  favorites_of: "Yêu thích của %{user}…"
 act:
+  close_window: Đóng cửa sổ
+  quit: Thoát WSlides
   next: Hình nền tiếp theo
   folder: Mở thư mục ảnh
   page: Xem trên WallpapersWide
@@ -26,14 +36,11 @@ interval:
   hours: "%{n} giờ"
   days: "%{n} ngày"
 set:
-  source: Nguồn ảnh
   mode: Lấy ảnh từ
   category: Chuyên mục
   user: Tên người dùng WallpapersWide
-  user_hint: Nhấn Enter để áp dụng
   resolution: Độ phân giải
   res_auto: "Tự động (%{res})"
-  display: Hình nền
   fit: Cách hiển thị
   auto: Tự động đổi hình nền
   interval: Đổi ảnh sau mỗi
@@ -41,7 +48,6 @@ set:
   autostart: Chạy khi đăng nhập
   language: Ngôn ngữ
   lang_system: Theo hệ thống
-  tray_hint: Đóng cửa sổ này thì WSlides vẫn chạy ở khay hệ thống. Thoát bằng menu của biểu tượng ở khay.
 status:
   next_at: "Đổi ảnh lúc %{time}"
   manual: Chỉ đổi khi bạn yêu cầu
@@ -118,3 +124,13 @@ cat:
   sports: Thể thao
   travel: Du lịch
   vintage: Cổ điển
+user:
+  title: Yêu thích
+  question: WSlides lấy ảnh yêu thích của ai?
+  hint: Tên người dùng trên WallpapersWide.com
+dlg:
+  ok: OK
+  cancel: Huỷ
+pane:
+  title: Nguồn ảnh
+  close: Đóng ngăn
