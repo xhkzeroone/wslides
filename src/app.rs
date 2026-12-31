@@ -846,9 +846,8 @@ impl eframe::App for App {
         }
         if let Some(inst) = &mut self.instance {
             inst.set_focused(ctx.input(|i| i.focused));
-            if !inst.poll().is_empty() {
-                ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
-            }
+            // a later `wslides`: just raise this window
+            inst.poll_raise(&ctx, frame);
         }
         self.poll();
         if !self.about {

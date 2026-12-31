@@ -191,12 +191,7 @@ pub fn set_wallpaper(path: &Path, fit: Placement) -> Result<(), String> {
 
 /// Opens a folder or a web page with the desktop's default application.
 pub fn open(target: &str) {
-    let _ = Command::new("xdg-open")
-        .arg(target)
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn();
+    let _ = w11ui::xdg::open_detached(target);
 }
 
 #[cfg(test)]
