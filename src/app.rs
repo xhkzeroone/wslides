@@ -724,13 +724,28 @@ impl App {
         ui.add_space(tk::SPACE_16 - tk::SPACE_4);
         ui.horizontal(|ui| {
             ui.spacing_mut().item_spacing.x = tk::SPACE_12;
-            let (tr_, resp) = ui.allocate_exact_size(
-                vec2(54.0 * next.as_ref().map_or(16.0 / 9.0, aspect), 54.0),
-                Sense::click(),
-            );
+            // a fixed 16:9 frame, whatever the next picture's shape: the text beside it stays put
+            // when the picture changes; the picture fills the frame, cropped at the centre
+            const FRAME: f32 = 16.0 / 9.0;
+            let (tr_, resp) = ui.allocate_exact_size(vec2(54.0 * FRAME, 54.0), Sense::click());
             match &next {
                 Some(n) => {
+                    let a = aspect(n);
+                    let uv = if a > FRAME {
+                        let w = FRAME / a;
+                        Rect::from_min_max(
+                            egui::pos2((1.0 - w) / 2.0, 0.0),
+                            egui::pos2((1.0 + w) / 2.0, 1.0),
+                        )
+                    } else {
+                        let h = a / FRAME;
+                        Rect::from_min_max(
+                            egui::pos2(0.0, (1.0 - h) / 2.0),
+                            egui::pos2(1.0, (1.0 + h) / 2.0),
+                        )
+                    };
                     egui::Image::new(uri(n))
+                        .uv(uv)
                         .corner_radius(CornerRadius::same(tk::RADIUS_SM as u8))
                         .paint_at(ui, tr_);
                     ui.painter().rect_stroke(
@@ -756,7 +771,8 @@ impl App {
                     );
                     if self.state.busy != Busy::Idle {
                         let s = Rect::from_center_size(tr_.center(), vec2(14.0, 14.0));
-                        ui.put(s, egui::Spinner::new().size(14.0));
+                        // painted, not added: `put` would take room in the row and push the text right
+                        egui::Spinner::new().size(14.0).paint_at(ui, s);
                     }
                 }
             }
