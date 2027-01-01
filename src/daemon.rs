@@ -185,6 +185,7 @@ struct Daemon {
     state: State,
     tx: Sender<Msg>,
     tray: Option<Tray>,
+    tile: crate::tile::Writer,
     watcher: Option<String>,
     /// A download runs (one at a time).
     working: bool,
@@ -214,6 +215,7 @@ impl Daemon {
             None
         };
         self.state.save();
+        self.tile.update(&self.state);
         if let Some(t) = &self.tray {
             t.update(self.info(), false);
         }
@@ -440,6 +442,7 @@ pub fn run() -> i32 {
         state,
         tx: tx.clone(),
         tray: None,
+        tile: crate::tile::Writer::start(),
         watcher: None,
         working: false,
         want_next: false,
@@ -488,5 +491,6 @@ pub fn run() -> i32 {
     d.state.next_change = None;
     d.state.save();
     let _ = std::fs::remove_file(socket());
+    d.tile.finish(&d.state);
     0
 }

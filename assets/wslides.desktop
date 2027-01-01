@@ -12,6 +12,8 @@ StartupNotify=true
 StartupWMClass=wslides
 Categories=Utility;DesktopSettings;
 Keywords=wallpaper;background;slideshow;desktop;hình nền;
+X-W11-Tile=wslides --tile
+X-W11-Tile-Interval=86400
 Actions=next;quit;
 
 [Desktop Action next]

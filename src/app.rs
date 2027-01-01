@@ -44,34 +44,6 @@ fn send_later(cmd: Cmd) {
     });
 }
 
-/// "14:30" in local time.
-fn clock(secs: u64) -> String {
-    let tt = secs as libc::time_t;
-    // SAFETY: localtime_r only writes into `tm`.
-    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
-    if unsafe { libc::localtime_r(&tt, &mut tm) }.is_null() {
-        return String::new();
-    }
-    let today = {
-        let now = crate::store::now() as libc::time_t;
-        let mut t2: libc::tm = unsafe { std::mem::zeroed() };
-        // SAFETY: as above.
-        unsafe { libc::localtime_r(&now, &mut t2) };
-        (t2.tm_year, t2.tm_yday) == (tm.tm_year, tm.tm_yday)
-    };
-    if today {
-        format!("{:02}:{:02}", tm.tm_hour, tm.tm_min)
-    } else {
-        format!(
-            "{:02}:{:02} {:02}/{:02}",
-            tm.tm_hour,
-            tm.tm_min,
-            tm.tm_mday,
-            tm.tm_mon + 1
-        )
-    }
-}
-
 /// Width / height of the picture (16:9 when the name does not say).
 fn aspect(p: &Pic) -> f32 {
     feed::parse_resolution(&p.resolution).map_or(16.0 / 9.0, |(w, h)| w as f32 / h as f32)
@@ -391,7 +363,9 @@ impl App {
                 ui.label(menu::source_name(&self.settings));
                 tk::vsep(ui);
                 let when = match self.state.next_change {
-                    Some(t) if self.settings.auto_change => tr!("status.next_at", time = clock(t)),
+                    Some(t) if self.settings.auto_change => {
+                        tr!("status.next_at", time = crate::store::clock(t))
+                    }
                     _ => tr!("status.manual"),
                 };
                 ui.label(when);
@@ -708,7 +682,7 @@ impl App {
         );
         let mut sub = vec![];
         if let Some(t) = self.state.set_at {
-            sub.push(tr!("pic.set_at", time = clock(t)));
+            sub.push(tr!("pic.set_at", time = crate::store::clock(t)));
         }
         if cur.resolution.contains('x') {
             sub.push(cur.resolution.replace('x', " × "));

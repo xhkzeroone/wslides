@@ -13,6 +13,7 @@ mod menu;
 mod net;
 mod settings;
 mod store;
+mod tile;
 mod tray;
 
 /// Name of the runtime folder, config folder, cache folder, app id and window class.
@@ -20,13 +21,14 @@ pub const APP_ID: &str = "wslides";
 
 fn usage() {
     println!(
-        "Usage: wslides [--daemon | --next | --reload | --quit | --print-url]\n\n\
+        "Usage: wslides [--daemon | --next | --reload | --quit | --print-url | --tile]\n\n\
          (none)       open the window (starts the background service with its tray icon)\n\
          --daemon     run the background service: timer, downloads, tray icon\n\
          --next       show the next wallpaper now\n\
          --reload     make the service read the settings again\n\
          --quit       stop the service\n\
-         --print-url  print the feed address of the current settings"
+         --print-url  print the feed address of the current settings\n\
+         --tile       write the live tile of the wdock Start screen"
     );
 }
 
@@ -52,6 +54,8 @@ fn main() {
                 }
             }
         }
+        // the live tile of the wdock Start screen (X-W11-Tile): write it, exit
+        "--tile" => tile::run(),
         "--daemon" => {
             net::install_tls();
             daemon::run()

@@ -140,6 +140,34 @@ pub fn now() -> u64 {
         .map_or(0, |d| d.as_secs())
 }
 
+/// "14:30" in local time.
+pub fn clock(secs: u64) -> String {
+    let tt = secs as libc::time_t;
+    // SAFETY: localtime_r only writes into `tm`.
+    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
+    if unsafe { libc::localtime_r(&tt, &mut tm) }.is_null() {
+        return String::new();
+    }
+    let today = {
+        let now = now() as libc::time_t;
+        let mut t2: libc::tm = unsafe { std::mem::zeroed() };
+        // SAFETY: as above.
+        unsafe { libc::localtime_r(&now, &mut t2) };
+        (t2.tm_year, t2.tm_yday) == (tm.tm_year, tm.tm_yday)
+    };
+    if today {
+        format!("{:02}:{:02}", tm.tm_hour, tm.tm_min)
+    } else {
+        format!(
+            "{:02}:{:02} {:02}/{:02}",
+            tm.tm_hour,
+            tm.tm_min,
+            tm.tm_mday,
+            tm.tm_mon + 1
+        )
+    }
+}
+
 /// The hashes of the pictures shown.
 pub struct History {
     seen: HashSet<u64>,

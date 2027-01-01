@@ -46,6 +46,7 @@ wslides --next       show the next wallpaper now
 wslides --reload     make the service read the settings again
 wslides --quit       stop the service
 wslides --print-url  print the feed address of the current settings
+wslides --tile       write the live tile of the wdock Start screen (the dock runs it)
 ```
 
 | Keys | |

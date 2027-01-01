@@ -13,7 +13,7 @@ mkdir -p "$bin" "$data/applications" "$data/icons/hicolor/scalable/apps" "$data/
 "$bin/wslides" --quit >/dev/null 2>&1 && restart=1 || restart=0
 install -m 755 target/release/wslides "$bin/wslides"
 # absolute Exec path: works even when ~/.local/bin is not in the PATH of Plasma
-sed "s|^Exec=wslides|Exec=$bin/wslides|" "$here/assets/wslides.desktop" > "$data/applications/wslides.desktop"
+sed -e "s|^Exec=wslides|Exec=$bin/wslides|" -e "s|^X-W11-Tile=wslides|X-W11-Tile=$bin/wslides|" "$here/assets/wslides.desktop" > "$data/applications/wslides.desktop"
 chmod 644 "$data/applications/wslides.desktop"
 install -m 644 "$here/assets/wslides.svg" "$data/icons/hicolor/scalable/apps/wslides.svg"
 # the 16 px drawing of the same icon (flat glyph, for the panel and small lists)
