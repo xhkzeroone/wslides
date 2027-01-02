@@ -283,13 +283,13 @@ impl App {
         }
     }
 
-    /// The title bar with the commands (no tabs, so no toolbar row and no menu bar in the
-    /// window: `chrome::command_title_bar`): on the right Next, Folder, Page, ⋯ (the rest of the
+    /// The title bar (only the title) and the toolbar under it with the commands (no tabs, so
+    /// no menu bar in the window: `chrome::toolbar`): on the right Next, Folder, Page, ⋯ (the rest of the
     /// menus) and the pane's button last. Plasma's Global Menu still has all. Short of room the
     /// buttons lose their text.
     fn title_bar(&mut self, ui: &mut Ui, menus: &[(String, Vec<Entry>)], out: &mut Vec<Action>) {
         let title = tr!("app.name");
-        let compact = w11ui::chrome::title_bar_room(ui.ctx(), &title) < 300.0;
+        let compact = ui.available_width() - 2.0 * tk::SPACE_12 < 300.0;
         let pane = self.settings.source_pane;
         let page = self.state.current.is_some();
         let busy = self.state.busy == Busy::Switching;
@@ -302,11 +302,11 @@ impl App {
                 Action::ToggleSourcePane,
             ],
         );
-        w11ui::chrome::command_title_bar(
+        w11ui::chrome::simple_title_bar(ui, "title", &title);
+        w11ui::chrome::toolbar(
             ui,
-            "title",
-            &title,
-            |_| {},
+            "toolbar",
+            tk::margin_bar_single(),
             |_| {},
             |ui| {
                 // the pane's button: last on the right, on when the pane is open
@@ -851,7 +851,8 @@ impl eframe::App for App {
 
         let menus = menu::build(&self.settings, self.state.current.is_some());
         let mut out = vec![];
-        // no tabs: the commands in the title bar (no toolbar row), the rest is the frame of every w11ui app
+        // no tabs: the title alone in the title bar, the commands on the toolbar (no menu bar), the rest
+        // is the frame of every w11ui app
         self.title_bar(ui, &menus, &mut out);
         self.status_bar(ui);
         self.pane(ui, &mut out);
