@@ -241,3 +241,32 @@ pub fn entries_ui(ui: &mut egui::Ui, entries: &[Entry], out: &mut Vec<Action>) {
         }
     }
 }
+
+/// The ⋯ of the title bar (no menu bar in the window, `chrome::command_title_bar`): the entries
+/// of every menu in one list, a line between two menus, without what the title bar shows already
+/// (`skip`) nor Close window and Quit (the window's ×).
+pub fn more_entries<'a>(menus: &'a [(String, Vec<Entry>)], skip: &[Action]) -> Vec<&'a Entry> {
+    static SEP: Entry = Entry::Sep;
+    let mut out: Vec<&Entry> = vec![];
+    for (_, entries) in menus {
+        if out.last().is_some_and(|e| !matches!(e, Entry::Sep)) {
+            out.push(&SEP);
+        }
+        for e in entries {
+            if let Entry::Item { action, .. } = e
+                && (skip.contains(action) || matches!(action, Action::CloseWindow | Action::Quit))
+            {
+                continue;
+            }
+            // no line first, nor two lines in a row
+            if matches!(e, Entry::Sep) && out.last().is_none_or(|l| matches!(l, Entry::Sep)) {
+                continue;
+            }
+            out.push(e);
+        }
+    }
+    while out.last().is_some_and(|e| matches!(e, Entry::Sep)) {
+        out.pop();
+    }
+    out
+}

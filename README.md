@@ -15,10 +15,11 @@ cargo run --release              # open the window (starts the background servic
 In an existing clone, `git submodule update --init` fetches `w11ui/`.
 
 ## Features
-- The frame of the w11ui apps without tabs: title bar, toolbar with the menu bar (File, Wallpaper,
-  View, Help; in Plasma's Global Menu when it is shown), status bar. The body shows the wallpaper on
+- The frame of the w11ui apps without tabs: one row at the top with the commands (Next, Open,
+  Show on site, ⋯ for the rest of the menus, the pane's button), no menu bar in the window
+  (Plasma's Global Menu has File, Wallpaper, View, Help when it is shown), status bar. The body shows the wallpaper on
   the desktop and the next one; the pane "Source" on the right (Alt+P) has what the pictures are and
-  when they change. What need not be on screen (fit, start at sign-in, language) is in the menus.
+  when they change. What need not be on screen (fit, start at sign-in, language) is in ⋯.
   Every change applies at once, there is no Save button.
 - Sources: top rated, latest, random, one of the 27 categories, or the favorites of a
   WallpapersWide user. Resolution of the largest screen, or a fixed one.

@@ -10,6 +10,10 @@ menu:
   favorites: Favorites of a user…
   favorites_of: "Favorites of %{user}…"
 act:
+  next_short: Next
+  folder_short: Open
+  page_short: Show on site
+  more: More
   close_window: Close window
   quit: Quit WSlides
   next: Next wallpaper

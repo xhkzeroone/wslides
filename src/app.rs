@@ -283,75 +283,92 @@ impl App {
         }
     }
 
-    fn tool_bar(&mut self, ui: &mut Ui, menus: &[(String, Vec<Entry>)], out: &mut Vec<Action>) {
-        let global = self.menu.as_ref().is_some_and(|m| m.is_shown());
-        // toolbar 36, 12 at both ends (no sidebar); the commands on the right are laid out first,
-        // the menu bar gets what is left (rule "Khoảng cách" §5)
-        egui::Panel::top("toolbar")
-            .exact_size(tk::TOOLBAR_H)
-            .frame(
-                egui::Frame::new()
-                    .fill(ui.visuals().panel_fill)
-                    .inner_margin(tk::margin_bar_single()),
-            )
-            .show_separator_line(true)
-            .show(ui, |ui| {
-                ui.horizontal_centered(|ui| {
-                    ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                        ui.spacing_mut().item_spacing.x = tk::SPACE_2;
-                        // the pane's button: last on the right, on when the pane is open
-                        let tip = format!("{} (Alt+P)", tr!("pane.title"));
-                        if icons::button(ui, Icon::PreviewPane, &tip, self.settings.source_pane)
-                            .clicked()
-                        {
-                            out.push(Action::ToggleSourcePane);
-                        }
-                        // two groups: 6, the 1 × 16 line, 6
-                        ui.add_space(tk::SPACE_4);
-                        tk::vsep(ui);
-                        ui.add_space(tk::SPACE_4);
-                        let page = self.state.current.is_some();
-                        let r = ui
-                            .add_enabled_ui(page, |ui| {
-                                icons::text_button(ui, Icon::Link, &tr!("act.page"), false)
-                            })
-                            .inner;
-                        if r.clicked() {
-                            out.push(Action::OpenPage);
-                        }
-                        if icons::text_button(ui, Icon::Folder, &tr!("act.folder"), false).clicked()
-                        {
-                            out.push(Action::OpenFolder);
-                        }
-                        let busy = self.state.busy == Busy::Switching;
-                        let next = ui
-                            .add_enabled_ui(!busy, |ui| {
-                                icons::text_button(ui, Icon::Forward, &tr!("act.next"), false)
-                            })
-                            .inner;
-                        if next
-                            .on_hover_text(format!("{} (F5)", tr!("act.next")))
-                            .clicked()
-                        {
-                            out.push(Action::Next);
-                        }
-                        if !global {
-                            ui.with_layout(Layout::left_to_right(Align::Center), |ui| {
-                                // the menus keep the usual 8 between them, not the buttons' 2
-                                ui.spacing_mut().item_spacing.x = tk::SPACE_8;
-                                egui::MenuBar::new().ui(ui, |ui| {
-                                    for (label, entries) in menus {
-                                        ui.menu_button(label.as_str(), |ui| {
-                                            w11ui::ctxmenu::begin(ui);
-                                            menu::entries_ui(ui, entries, out);
-                                        });
-                                    }
-                                });
-                            });
-                        }
-                    });
+    /// The title bar with the commands (no tabs, so no toolbar row and no menu bar in the
+    /// window: `chrome::command_title_bar`): on the right Next, Folder, Page, ⋯ (the rest of the
+    /// menus) and the pane's button last. Plasma's Global Menu still has all. Short of room the
+    /// buttons lose their text.
+    fn title_bar(&mut self, ui: &mut Ui, menus: &[(String, Vec<Entry>)], out: &mut Vec<Action>) {
+        let title = tr!("app.name");
+        let compact = w11ui::chrome::title_bar_room(ui.ctx(), &title) < 300.0;
+        let pane = self.settings.source_pane;
+        let page = self.state.current.is_some();
+        let busy = self.state.busy == Busy::Switching;
+        let more = menu::more_entries(
+            menus,
+            &[
+                Action::Next,
+                Action::OpenFolder,
+                Action::OpenPage,
+                Action::ToggleSourcePane,
+            ],
+        );
+        w11ui::chrome::command_title_bar(
+            ui,
+            "title",
+            &title,
+            |_| {},
+            |_| {},
+            |ui| {
+                // the pane's button: last on the right, on when the pane is open
+                let tip = format!("{} (Alt+P)", tr!("pane.title"));
+                if icons::button(ui, Icon::PreviewPane, &tip, pane).clicked() {
+                    out.push(Action::ToggleSourcePane);
+                }
+                // two groups: 6, the 1 × 16 line, 6
+                ui.add_space(tk::SPACE_4);
+                tk::vsep(ui);
+                ui.add_space(tk::SPACE_4);
+                let b = icons::button(ui, Icon::More, &tr!("act.more"), false);
+                egui::Popup::menu(&b).show(|ui| {
+                    w11ui::ctxmenu::begin(ui);
+                    for e in &more {
+                        menu::entries_ui(ui, std::slice::from_ref(*e), out);
+                    }
                 });
-            });
+                // short words on the buttons, the whole name as the tooltip (icon only when short
+                // of room: the whole name is its tooltip then)
+                let label =
+                    |short: &str, long: String| if compact { long } else { short.to_string() };
+                let r = ui
+                    .add_enabled_ui(page, |ui| {
+                        let t = label(&tr!("act.page_short"), tr!("act.page"));
+                        icons::text_button_compact(ui, Icon::Link, &t, false, compact)
+                    })
+                    .inner;
+                let r = if compact {
+                    r
+                } else {
+                    r.on_hover_text(tr!("act.page"))
+                };
+                if r.clicked() {
+                    out.push(Action::OpenPage);
+                }
+                let t = label(&tr!("act.folder_short"), tr!("act.folder"));
+                let r = icons::text_button_compact(ui, Icon::Folder, &t, false, compact);
+                let r = if compact {
+                    r
+                } else {
+                    r.on_hover_text(tr!("act.folder"))
+                };
+                if r.clicked() {
+                    out.push(Action::OpenFolder);
+                }
+                let next = ui
+                    .add_enabled_ui(!busy, |ui| {
+                        let t = label(&tr!("act.next_short"), format!("{} (F5)", tr!("act.next")));
+                        icons::text_button_compact(ui, Icon::Forward, &t, false, compact)
+                    })
+                    .inner;
+                let next = if compact {
+                    next
+                } else {
+                    next.on_hover_text(format!("{} (F5)", tr!("act.next")))
+                };
+                if next.clicked() {
+                    out.push(Action::Next);
+                }
+            },
+        );
     }
 
     fn status_bar(&mut self, ui: &mut Ui) {
@@ -834,9 +851,8 @@ impl eframe::App for App {
 
         let menus = menu::build(&self.settings, self.state.current.is_some());
         let mut out = vec![];
-        // no tabs: the title of the window in the bar, the rest is the frame of every w11ui app
-        w11ui::chrome::simple_title_bar(ui, "title", &tr!("app.name"));
-        self.tool_bar(ui, &menus, &mut out);
+        // no tabs: the commands in the title bar (no toolbar row), the rest is the frame of every w11ui app
+        self.title_bar(ui, &menus, &mut out);
         self.status_bar(ui);
         self.pane(ui, &mut out);
         egui::CentralPanel::default()

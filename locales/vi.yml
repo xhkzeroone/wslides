@@ -10,6 +10,10 @@ menu:
   favorites: Yêu thích của người dùng…
   favorites_of: "Yêu thích của %{user}…"
 act:
+  next_short: Tiếp
+  folder_short: Mở
+  page_short: Xem trên web
+  more: Thêm
   close_window: Đóng cửa sổ
   quit: Thoát WSlides
   next: Hình nền tiếp theo
