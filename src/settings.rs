@@ -233,7 +233,7 @@ pub fn set_autostart(on: bool) {
         .map(|e| e.to_string_lossy().into_owned())
         .unwrap_or_else(|_| crate::APP_ID.into());
     let text = format!(
-        "[Desktop Entry]\nType=Application\nName=WSlides\nComment={}\nExec=\"{exe}\" --daemon\nIcon={}\nTerminal=false\nX-GNOME-Autostart-enabled=true\nX-KDE-autostart-phase=2\n",
+        "[Desktop Entry]\nType=Application\nName=Slides\nComment={}\nExec=\"{exe}\" --daemon\nIcon={}\nTerminal=false\nX-GNOME-Autostart-enabled=true\nX-KDE-autostart-phase=2\n",
         tr!("app.comment"),
         crate::APP_ID
     );

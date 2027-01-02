@@ -1,5 +1,5 @@
 app:
-  name: WSlides
+  name: Slides
   comment: Trình chiếu hình nền từ WallpapersWide.com
 menu:
   file: Tệp
@@ -15,7 +15,7 @@ act:
   page_short: Xem trên web
   more: Thêm
   close_window: Đóng cửa sổ
-  quit: Thoát WSlides
+  quit: Thoát Slides
   next: Hình nền tiếp theo
   folder: Mở thư mục ảnh
   page: Xem trên WallpapersWide
@@ -68,7 +68,7 @@ info:
   desktop: Không đặt được hình nền.
 empty:
   title: Chưa có hình nền
-  text: WSlides tải hình nền từ WallpapersWide.com và tự đổi cho bạn.
+  text: Slides tải hình nền từ WallpapersWide.com và tự đổi cho bạn.
   action: Đặt hình nền đầu tiên
 pic:
   set_at: "Đặt lúc %{time}"
@@ -87,16 +87,16 @@ err:
 tray:
   none: Chưa có hình nền
   next: Hình nền tiếp theo
-  open: Mở WSlides
+  open: Mở Slides
   auto: Tự động đổi
   folder: Mở thư mục ảnh
   page: Xem trên WallpapersWide
   quit: Thoát
 cli:
-  already: WSlides đang chạy ở nền.
-  not_running: Dịch vụ nền của WSlides không chạy.
+  already: Slides đang chạy ở nền.
+  not_running: Dịch vụ nền của Slides không chạy.
 about:
-  title: Giới thiệu WSlides
+  title: Giới thiệu Slides
   version: "Phiên bản %{v}"
   desc: Trình chiếu hình nền từ WallpapersWide.com, theo phong cách Windows 11.
   license: GPL-3.0 trở lên
@@ -130,7 +130,7 @@ cat:
   vintage: Cổ điển
 user:
   title: Yêu thích
-  question: WSlides lấy ảnh yêu thích của ai?
+  question: Slides lấy ảnh yêu thích của ai?
   hint: Tên người dùng trên WallpapersWide.com
 dlg:
   ok: OK

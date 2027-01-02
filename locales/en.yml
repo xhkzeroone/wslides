@@ -1,5 +1,5 @@
 app:
-  name: WSlides
+  name: Slides
   comment: Wallpaper slideshow from WallpapersWide.com
 menu:
   file: File
@@ -15,7 +15,7 @@ act:
   page_short: Show on site
   more: More
   close_window: Close window
-  quit: Quit WSlides
+  quit: Quit Slides
   next: Next wallpaper
   folder: Open picture folder
   page: View on WallpapersWide
@@ -68,7 +68,7 @@ info:
   desktop: Could not set the wallpaper.
 empty:
   title: No wallpaper yet
-  text: WSlides downloads wallpapers from WallpapersWide.com and changes them for you.
+  text: Slides downloads wallpapers from WallpapersWide.com and changes them for you.
   action: Set the first wallpaper
 pic:
   set_at: "Set at %{time}"
@@ -87,16 +87,16 @@ err:
 tray:
   none: No wallpaper yet
   next: Next wallpaper
-  open: Open WSlides
+  open: Open Slides
   auto: Change automatically
   folder: Open picture folder
   page: View on WallpapersWide
   quit: Quit
 cli:
-  already: WSlides is already running in the background.
-  not_running: The WSlides background service is not running.
+  already: Slides is already running in the background.
+  not_running: The Slides background service is not running.
 about:
-  title: About WSlides
+  title: About Slides
   version: "Version %{v}"
   desc: Wallpaper slideshow from WallpapersWide.com, in the Windows 11 style.
   license: GPL-3.0-or-later
@@ -130,7 +130,7 @@ cat:
   vintage: Vintage
 user:
   title: Favorites
-  question: Whose favorites should WSlides show?
+  question: Whose favorites should Slides show?
   hint: User name on WallpapersWide.com
 dlg:
   ok: OK
